@@ -151,7 +151,7 @@ a.btn{text-decoration:none}
       <label class="field"><span>Trip name</span><input class="in" id="f-title" placeholder="e.g. Japan" maxlength="60"></label>
       <label class="field"><span>Where on the map</span><select class="in" id="f-place"></select>
         <small id="placehelp"></small></label>
-      <label class="field" id="newplace" hidden><span>Where was it?</span><input class="in" id="f-places" placeholder="e.g. Tokyo & Kyoto" maxlength="80"></label>
+      <label class="field" id="newplace" hidden><span>Where was it?</span><input class="in" id="f-places" placeholder="e.g. Tokyo & Kyoto" maxlength="80"><small id="geohint" aria-live="polite"></small></label>
       <div class="row2">
         <label class="field"><span>From</span><input class="in" id="f-start" type="date"></label>
         <label class="field"><span>To</span><input class="in" id="f-end" type="date"></label>
@@ -378,7 +378,7 @@ function openEditor(trip) {
   $('#f-start').value = trip ? trip.start || '' : ''; $('#f-end').value = trip ? trip.end || '' : '';
   $('#f-people').value = trip ? trip.people || '' : '';
   $('#deltrip').hidden = !trip;
-  placeChanged(); renderGrid(); dirty(); show('edit');
+  $('#geohint').textContent = ''; placeChanged(); renderGrid(); dirty(); show('edit');
   if (!trip) setTimeout(() => $('#f-title').focus(), 50);
 }
 function placeChanged() {
@@ -386,7 +386,42 @@ function placeChanged() {
   $('#newplace').hidden = v !== '__new';
   $('#placehelp').textContent = v === '__new' ? 'It gets its own page now. Whit can add a badge to the map later.' : v ? 'Tapping this badge on the map shows this trip.' : '';
 }
-$('#f-place').addEventListener('change', () => { placeChanged(); dirty(); });
+$('#f-place').addEventListener('change', () => { placeChanged(); dirty(); if ($('#f-place').value === '__new') lookUpSoon(); });
+
+/* ---------- "Somewhere new": find the typed place on a map, so the page draws that country ---------- */
+const geoCache = new Map();
+async function geocode(text) {
+  const key = text.trim().toLowerCase(); if (!key) return null;
+  if (geoCache.has(key)) return geoCache.get(key);
+  const parts = text.split(/\s*(?:&|\/|\+|;|\band\b)\s*/i).map(x => x.trim()).filter(Boolean).slice(0, 3);
+  const pins = [], names = [];
+  for (const q of parts.length > 1 ? parts : [text]) {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}`);
+      const hit = r.ok ? (await r.json())[0] : null;
+      if (hit) {
+        pins.push([+(+hit.lat).toFixed(1), +(+hit.lon).toFixed(1)]);       // ~10 km, never an address
+        const a = hit.address || {}; const nm = a.country_code === 'us' ? (a.state || 'the US') : a.country;
+        if (nm && !names.includes(nm)) names.push(nm);
+      }
+    } catch {}
+    if (parts.length > 1) await new Promise(r => setTimeout(r, 1100));   // the free map service asks for one lookup a second
+  }
+  const out = pins.length ? { pins, names } : null;
+  geoCache.set(key, out); return out;
+}
+let geoT = 0;
+function lookUpSoon() {
+  clearTimeout(geoT); const hint = $('#geohint'), text = val('#f-places');
+  if (!text) { hint.textContent = ''; return; }
+  hint.textContent = 'Looking it up on the map…';
+  geoT = setTimeout(async () => {
+    const g = await geocode(text);
+    if (val('#f-places') !== text) return;
+    hint.textContent = g ? `Found it. The page will draw ${g.names.join(' & ') || 'that place'}.` : 'Couldn’t find that on a map. Try adding the country, like “Lyon, France”.';
+  }, 900);
+}
+$('#f-places').addEventListener('input', () => { if ($('#f-place').value === '__new') lookUpSoon(); });
 ['#f-title', '#f-places', '#f-start', '#f-end', '#f-people'].forEach(id => $(id).addEventListener('input', dirty));
 
 function photosNow() {
@@ -524,7 +559,7 @@ $('#deltrip').addEventListener('click', () => {
 
 /* ---------- saving: one commit with the photos and the updated data file ---------- */
 const slugify = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'trip';
-$('#savebtn').addEventListener('click', () => {
+$('#savebtn').addEventListener('click', async () => {
   const title = val('#f-title'), place = $('#f-place').value, start = $('#f-start').value, end = $('#f-end').value;
   const live = photosNow().filter(p => !p.gone && !p.busy);
   const problem = !title ? 'Give the trip a name.' : !place ? 'Choose where it goes on the map.' : place === '__new' && !val('#f-places') ? 'Say where the trip was.'
@@ -533,6 +568,7 @@ $('#savebtn').addEventListener('click', () => {
   const op = { kind: ED.isNew ? 'create' : 'update', slug: ED.orig && ED.orig.slug, title, place: place === '__new' ? null : place,
     places: val('#f-places'), start: start || null, end: end || start || null, people: val('#f-people'),
     add: ED.adds.filter(a => !a.busy), remove: [...ED.removed], cover: ED.cover, placeCover: ED.placeCover };
+  if (op.place === null) { const g = await geocode(op.places); op.pins = g ? g.pins : null; }
   save(op, ED.isNew ? `Add ${title}` : `Update ${title}`);
 });
 
@@ -550,6 +586,7 @@ function applyOp(data, op, newSlug) {
   if (op.kind === 'create') data.trips.push(t);
   Object.assign(t, { title: op.title, place: op.place, places: op.place ? (op.places || t.places || '') : op.places, start: op.start || t.start, end: op.end || t.end });
   if (op.people) t.people = op.people; else delete t.people;
+  if (op.place === null) { if (op.pins && op.pins.length) t.pins = op.pins; else delete t.pins; }   // typed place first, photo GPS as backup
   if (!t.start) delete t.start; if (!t.end) delete t.end;
   t.photos = t.photos.filter(p => { if (op.remove.includes(p.src)) { dropFiles(t.slug, p); return false; } return true; });
   op.add.forEach(a => t.photos.push(Object.fromEntries(Object.entries({ src: a.src, w: a.w, h: a.h, t: a.t, lat: a.lat, lon: a.lon, ph: a.ph, ext: a.ext === 'webp' ? undefined : a.ext }).filter(([, v]) => v !== undefined))));
