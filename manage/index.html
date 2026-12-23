@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4EDDF">
+<title>Family Trips · Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, friendly family tool that matches the trip pages: cream paper, gold, sea blue.
+   IDEA: the "contents page" of the family magazine, where anyone can open a trip and fix its photos.
+   PICTURE: each trip's own cover photo as its handle; a gold plus for new trips.
+   COLOUR and TYPE: cream / ink / gold / sea blue from the map; Bodoni Moda titles + Instrument Sans for everything you tap.
+   LAYOUT: one column, big tap targets; lock → trips by place → trip editor (photos grid + simple fields) → save sheet. */
+:root{color-scheme:light;--bg:#F4EDDF;--card:#FBF7EF;--ink:#16202C;--soft:#5C6470;--rule:#E2D7C2;--gold:#B08A3E;--gold2:#8E6C2C;
+  --sea:#1D3550;--red:#A23A2C;--ph:#E4DACA;--serif:"Bodoni Moda",Didot,Georgia,serif;--sans:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --pad:max(18px,env(safe-area-inset-left));--max:760px}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;letter-spacing:-.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:26px;border:0;font-weight:600;font-size:16px}
+.btn.pri{background:var(--sea);color:#F6F0E4}.btn.pri:disabled{background:#B9B4AA;color:#F6F0E4;cursor:default}
+.btn.sec{background:transparent;border:1.5px solid var(--rule);color:var(--ink)}
+.btn.danger{background:var(--red);color:#fff}
+.btn.wide{width:100%}
+a.btn{text-decoration:none}
+.link{background:none;border:0;padding:0;color:var(--gold2);font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.field{display:block;margin:0 0 16px}
+.field>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field small{display:block;color:var(--soft);font-size:13px;margin-top:6px}
+.in{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:12px;background:#fff;font-size:16px}
+.in:focus{border-color:var(--gold);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1.4em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* Lock screen */
+#lock{min-height:100svh;display:grid;place-items:center;padding:24px var(--pad)}
+.lockbox{width:100%;max-width:380px;text-align:center}
+.lockbox .mark{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center}
+.lockbox .mark svg{width:30px;height:30px;stroke:var(--gold);fill:none;stroke-width:1.4}
+.lockbox h1{font-size:clamp(40px,11vw,54px);line-height:1}
+.lockbox p{color:var(--soft);margin:12px 0 26px}
+.lockbox form{text-align:left}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--soft)}
+.check input{width:20px;height:20px;accent-color:var(--sea)}
+</style>
+<section id="lock" hidden>
+  <div class="lockbox">
+    <div class="mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></div>
+    <h1>Family Trips</h1>
+    <p>Type the family passcode to add and edit trips.</p>
+    <form id="lockform">
+      <label class="field"><span>Passcode</span><input class="in" id="pass" type="password" autocomplete="current-password" required></label>
+      <label class="check"><input type="checkbox" id="remember" checked> Remember me on this device</label>
+      <button class="btn pri wide" id="unlock" style="margin-top:10px">Open</button>
+      <p class="err" id="lockerr" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+/* Home: trips by place */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;padding-top:env(safe-area-inset-top)}
+.top h1{font-size:24px;flex:1}
+.top a,.top button.lnk{font-size:14px;color:var(--soft);background:none;border:0;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;padding:0 4px}
+.hello{padding:26px 0 8px}
+.hello h2{font-size:clamp(34px,8vw,46px);line-height:1.02}
+.hello p{color:var(--soft);margin:8px 0 18px}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--soft);fill:none;stroke-width:1.8}
+.search .in{padding-left:42px}
+.group{margin:28px 0 0}
+.group h3{font-size:22px;display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.group h3 small{font:13px var(--sans);color:var(--soft)}
+.trip{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:8px;margin-bottom:8px;background:var(--card);border:1px solid var(--rule);border-radius:16px;text-align:left}
+.trip:hover{border-color:var(--gold)}
+.thumb{flex:none;width:60px;height:60px;border-radius:11px;background:var(--ph) center/cover;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.trip b{display:block;font-weight:600;font-size:16px;line-height:1.25}
+.trip span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.trip .chev{margin-left:auto;flex:none;width:20px;height:20px;stroke:var(--soft);fill:none;stroke-width:1.8}
+.empty{color:var(--soft);text-align:center;padding:40px 0}
+.fab{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;
+  min-height:60px;padding:0 24px 0 10px;border-radius:32px;border:0;background:var(--gold);color:#fff;font-weight:600;font-size:17px;box-shadow:0 10px 30px rgba(60,40,10,.28)}
+.fab i{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-style:normal}
+.fab svg{width:22px;height:22px;stroke:#fff;stroke-width:2.4;fill:none}
+.home-pad{height:110px}
+</style>
+<section id="home" hidden>
+  <header class="top"><div class="wrap"><h1>Family Trips</h1>
+    <a id="sitelink" href="../" target="_blank" rel="noopener">View site ↗</a>
+    <button class="lnk" id="lockbtn">Lock</button></div></header>
+  <div class="wrap">
+    <div class="hello"><h2>Where we’ve been</h2><p id="homesub">Tap a trip to change its photos, or add a new one.</p>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input class="in" id="q" type="search" placeholder="Find a trip" aria-label="Find a trip"></label></div>
+    <div id="groups"></div>
+    <div class="home-pad"></div>
+  </div>
+  <button class="fab" id="addtrip"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Add a trip</button>
+</section>
+
+<style>
+/* Trip editor */
+#edit .top h1{font-size:20px;text-align:center}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;min-width:70px;background:none;border:0;font-weight:500;color:var(--sea);padding:0}
+.back svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+.spacer{min-width:70px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:18px;margin:18px 0}
+.card h3{font-size:22px;margin-bottom:14px;display:flex;align-items:baseline;gap:10px}
+.card h3 small{font:14px var(--sans);color:var(--soft)}
+.addph{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:2px dashed var(--gold);border-radius:14px;background:#fff;color:var(--gold2);font-weight:600;font-size:16px;margin-bottom:14px}
+.addph svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cell{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--ph) center/cover}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.pill{position:absolute;left:6px;top:6px;font-size:11px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:10px;background:var(--gold);color:#fff}
+.pill.new{background:var(--sea)}
+.cell.gone img{opacity:.25;filter:grayscale(1)}
+.cell .undo{position:absolute;inset:auto 0 0 0;padding:8px 4px;background:rgba(22,32,44,.82);color:#fff;font-size:13px;font-weight:600}
+.cell .spin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(244,237,223,.6)}
+.dz{margin:8px 0 120px;text-align:center}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--rule)}
+.savebar .wrap{display:flex;gap:10px;align-items:center;padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.savebar .note{flex:1;font-size:14px;color:var(--soft)}
+@keyframes rot{to{transform:rotate(360deg)}}
+.spinner{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--rule);border-top-color:var(--sea);animation:rot .8s linear infinite}
+</style>
+<section id="edit" hidden>
+  <header class="top"><div class="wrap">
+    <button class="back" id="backbtn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Trips</button>
+    <h1 id="edtitle">Trip</h1><span class="spacer"></span></div></header>
+  <div class="wrap">
+    <div class="card">
+      <h3>About the trip</h3>
+      <label class="field"><span>Trip name</span><input class="in" id="f-title" placeholder="e.g. Japan" maxlength="60"></label>
+      <label class="field"><span>Where on the map</span><select class="in" id="f-place"></select>
+        <small id="placehelp"></small></label>
+      <label class="field" id="newplace" hidden><span>Where was it?</span><input class="in" id="f-places" placeholder="e.g. Tokyo & Kyoto" maxlength="80"></label>
+      <div class="row2">
+        <label class="field"><span>From</span><input class="in" id="f-start" type="date"></label>
+        <label class="field"><span>To</span><input class="in" id="f-end" type="date"></label>
+      </div>
+      <label class="field"><span>Who went <em style="font-weight:400;color:var(--soft)">(optional)</em></span><input class="in" id="f-people" placeholder="e.g. Mom & Whit" maxlength="60"></label>
+    </div>
+    <div class="card">
+      <h3>Photos <small id="phcount"></small></h3>
+      <button class="addph" id="addph"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add photos</button>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <div class="grid" id="grid"></div>
+      <p class="field" style="margin:12px 0 0"><small>Tap a photo to make it the cover or remove it.</small></p>
+    </div>
+    <div class="dz"><button class="link" id="deltrip" style="color:var(--red)">Delete this trip</button></div>
+  </div>
+  <div class="savebar"><div class="wrap"><span class="note" id="savenote">No changes yet</span>
+    <button class="btn pri" id="savebtn" disabled>Save</button></div></div>
+</section>
+
+<style>
+/* Setup (owner only) */
+#setup .wrap{padding-top:30px;padding-bottom:60px}
+#setup h2{font-size:clamp(32px,8vw,42px);line-height:1.05}
+#setup ol{padding-left:22px;margin:10px 0 22px;color:var(--ink)}
+#setup li{margin:6px 0}
+#setup code{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:1px 6px;font-size:14px}
+</style>
+<section id="setup" hidden>
+  <div class="wrap">
+    <h2>Set up the control center</h2>
+    <p style="color:var(--soft)">You only do this once. The key is locked with the family passcode before it’s saved, so the passcode is all your family needs.</p>
+    <div class="card">
+      <h3>1. Make a GitHub key</h3>
+      <ol>
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
+        <li>Name it <code>Family Trips control center</code>, expiration <b>1 year</b> (or no expiration).</li>
+        <li>Repository access: <b>Only select repositories</b> → <code id="reponame">family-trips</code>.</li>
+        <li>Permissions → Repository: <b>Contents: Read and write</b>, <b>Actions: Read-only</b>.</li>
+        <li>Generate it and copy the key (starts with <code>github_pat_</code>).</li>
+      </ol>
+      <label class="field"><span>Paste the key here</span><input class="in" id="s-token" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="card">
+      <h3>2. Pick the family passcode</h3>
+      <label class="field"><span>Passcode</span><input class="in" id="s-pass" type="password" autocomplete="new-password">
+        <small>Use at least 12 characters. A few random words work great, like <i>lighthouse-pancake-river</i>.</small></label>
+      <label class="field"><span>Type it again</span><input class="in" id="s-pass2" type="password" autocomplete="new-password"></label>
+    </div>
+    <button class="btn pri wide" id="s-save">Save and finish</button>
+    <p class="err" id="s-err" role="alert"></p>
+  </div>
+</section>
+
+<style>
+/* Sheets: photo actions, confirm, saving */
+.veil{position:fixed;inset:0;z-index:20;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
+@media(min-width:640px){.veil{align-items:center}}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:520px;background:var(--bg);border-radius:22px 22px 0 0;padding:18px var(--pad) max(18px,env(safe-area-inset-bottom));animation:up .25s ease}
+@media(min-width:640px){.sheet{border-radius:22px}}
+@keyframes up{from{transform:translateY(30px);opacity:.6}}
+.sheet img.big{display:block;width:100%;max-height:46svh;object-fit:contain;border-radius:12px;background:var(--ph);margin-bottom:14px}
+.sheet h3{font-size:26px;margin-bottom:6px}
+.sheet p{color:var(--soft);margin:0 0 16px}
+.sheet .stack{display:grid;gap:10px}
+.prog{height:6px;border-radius:3px;background:var(--rule);overflow:hidden;margin:14px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s ease}
+.ok{width:58px;height:58px;border-radius:50%;background:var(--sea);display:grid;place-items:center;margin-bottom:14px}
+.ok svg{width:28px;height:28px;stroke:#F6F0E4;stroke-width:2.4;fill:none}
+.status{display:flex;align-items:center;gap:10px;font-size:15px;margin:4px 0 18px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:none}
+.dot.live{background:#3C8B5A}
+.toast{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);z-index:30;background:var(--ink);color:#F6F0E4;padding:12px 18px;border-radius:22px;font-size:15px;max-width:calc(100vw - 32px)}
+</style>
+<div id="sheets"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+<script>
+{
+/* ---------- settings ---------- */
+const OWNER = 'WhitDeckard09', REPO = 'family-trips', BRANCH = 'main';
+const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const SITE = new URL('../', location.href).href;           // the trip site this page lives in
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const views = ['lock', 'home', 'edit', 'setup'];
+const show = v => { views.forEach(x => { $('#' + x).hidden = x !== v; }); scrollTo(0, 0); };
+let TOKEN = null, DATA = null, HEAD = null;
+const localThumbs = new Map();                               // "trip/src" -> object URL for photos not on the live site yet
+
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms); }
+const store = {
+  get() { try { return localStorage.getItem('ft.key') || sessionStorage.getItem('ft.key'); } catch { return null; } },
+  set(v, remember) { try { (remember ? localStorage : sessionStorage).setItem('ft.key', v); } catch {} },
+  clear() { try { localStorage.removeItem('ft.key'); sessionStorage.removeItem('ft.key'); } catch {} }
+};
+
+/* ---------- GitHub ---------- */
+async function gh(path, opts = {}) {
+  const r = await fetch(path.startsWith('http') ? path : API + path, {
+    ...opts, cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', Authorization: `Bearer ${TOKEN}`,
+      ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) }
+  });
+  if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; try { e.body = await r.json(); } catch {} throw e; }
+  return r.status === 204 ? null : (opts.raw ? r.text() : r.json());
+}
+const headSha = async () => (await gh(`/git/ref/heads/${BRANCH}`)).object.sha;
+const readData = sha => gh(`/contents/data/site.json?ref=${sha}`, { raw: true, headers: { Accept: 'application/vnd.github.raw+json' } }).then(JSON.parse);
+async function loadData() { HEAD = await headSha(); DATA = await readData(HEAD); }
+
+/* ---------- passcode lock (AES-GCM, key from PBKDF2) ---------- */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function seal(token, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deriveKey(pass, salt, iter), new TextEncoder().encode(token));
+  return { v: 1, iter, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+async function open_(box, pass) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, await deriveKey(pass, unb64(box.salt), box.iter), unb64(box.data));
+  return new TextDecoder().decode(pt);
+}
+async function fetchBox() {
+  for (const u of [`key.json?t=${Date.now()}`, `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/manage/key.json?t=${Date.now()}`]) {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) return await r.json(); } catch {}
+  }
+  return null;
+}
+
+$('#lockform').addEventListener('submit', async e => {
+  e.preventDefault(); const btn = $('#unlock'); $('#lockerr').textContent = '';
+  btn.disabled = true; btn.textContent = 'Opening…';
+  try {
+    const box = await fetchBox();
+    if (!box) { $('#lockerr').textContent = 'The control center isn’t set up yet. Ask Whit.'; return; }
+    let tok;
+    try { tok = await open_(box, $('#pass').value); } catch { $('#lockerr').textContent = 'That passcode didn’t work. Try again.'; return; }
+    TOKEN = tok; store.set(tok, $('#remember').checked);
+    await enter();
+  } catch (err) { $('#lockerr').textContent = 'Couldn’t reach GitHub. Check the internet and try again.'; console.error(err); }
+  finally { btn.disabled = false; btn.textContent = 'Open'; }
+});
+$('#lockbtn').addEventListener('click', () => { store.clear(); TOKEN = null; $('#pass').value = ''; show('lock'); });
+
+/* ---------- setup (owner) ---------- */
+$('#reponame').textContent = REPO;
+$('#s-save').addEventListener('click', async () => {
+  const err = $('#s-err'), btn = $('#s-save'); err.textContent = '';
+  const tok = $('#s-token').value.trim(), p1 = $('#s-pass').value, p2 = $('#s-pass2').value;
+  if (!tok) return err.textContent = 'Paste the GitHub key first.';
+  if (p1.length < 12) return err.textContent = 'Make the passcode at least 12 characters.';
+  if (p1 !== p2) return err.textContent = 'The two passcodes don’t match.';
+  btn.disabled = true; btn.textContent = 'Checking the key…';
+  try {
+    TOKEN = tok;
+    try { await headSha(); } catch (e) { err.textContent = e.status === 401 ? 'GitHub didn’t accept that key. Copy it again.' : 'That key can’t open the family-trips repo. Check “Only select repositories”.'; return; }
+    btn.textContent = 'Saving…';
+    const box = await seal(tok, p1);
+    let sha; try { sha = (await gh('/contents/manage/key.json')).sha; } catch {}
+    try {
+      await gh('/contents/manage/key.json', { method: 'PUT', body: JSON.stringify({ message: 'Set up the control center', content: btoa(JSON.stringify(box, null, 1)), branch: BRANCH, ...(sha ? { sha } : {}) }) });
+    } catch (e) { err.textContent = e.status === 403 ? 'The key needs “Contents: Read and write”.' : 'Couldn’t save. Try again.'; return; }
+    store.set(tok, true); history.replaceState(null, '', location.pathname);
+    await enter(); toast('All set. Send your family this page’s link and the passcode.', 5000);
+  } finally { btn.disabled = false; btn.textContent = 'Save and finish'; }
+});
+
+/* ---------- home ---------- */
+const tripUrl = t => SITE + (t.place && placeOf(t) ? `${t.place}/${t.slug}/` : `more/${t.slug}/`);
+const placeOf = t => DATA.places.find(p => p.slug === t.place);
+const photoUrl = (t, p, size = 800) => localThumbs.get(`${t.slug}/${p.src}`) || `${SITE}photos/${t.slug}/${p.src}-${size}.${p.ext || 'webp'}`;
+const coverOf = t => t.photos.find(p => p.src === t.cover) || t.photos[0];
+const monthYear = s => { if (!s) return ''; const [y, m] = s.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+
+function renderHome() {
+  const q = $('#q').value.trim().toLowerCase();
+  const match = t => !q || `${t.title} ${t.places || ''} ${(placeOf(t) || {}).title || ''} ${t.start || ''}`.toLowerCase().includes(q);
+  const groups = [...DATA.places.map(p => ({ title: p.title, trips: DATA.trips.filter(t => t.place === p.slug) })),
+    { title: 'Other places', note: 'no badge on the map yet', trips: DATA.trips.filter(t => !placeOf(t)) }];
+  const html = groups.map(g => {
+    const ts = g.trips.filter(match).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+    if (!ts.length) return '';
+    return `<div class="group"><h3>${esc(g.title)} <small>${g.note ? esc(g.note) : ts.length + (ts.length > 1 ? ' trips' : ' trip')}</small></h3>${ts.map(t => {
+      const c = coverOf(t);
+      return `<button class="trip" data-slug="${esc(t.slug)}"><span class="thumb" style="background-image:url('${c ? c.ph : ''}')">${c ? `<img src="${esc(photoUrl(t, c))}" alt="" loading="lazy">` : ''}</span>
+        <span><b>${esc(t.title)}</b><span>${esc(monthYear(t.start))} · ${t.photos.length} photo${t.photos.length === 1 ? '' : 's'}</span></span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    }).join('')}</div>`;
+  }).join('');
+  $('#groups').innerHTML = html || `<p class="empty">No trips match “${esc(q)}”.</p>`;
+  $('#homesub').textContent = `${DATA.trips.length} trips, ${DATA.trips.reduce((n, t) => n + t.photos.length, 0)} photos. Tap one to change its photos, or add a new trip.`;
+}
+$('#q').addEventListener('input', renderHome);
+$('#groups').addEventListener('click', e => { const b = e.target.closest('.trip'); if (b) openEditor(DATA.trips.find(t => t.slug === b.dataset.slug)); });
+$('#addtrip').addEventListener('click', () => openEditor(null));
+$('#sitelink').href = SITE;
+
+async function enter() {
+  show('home'); $('#groups').innerHTML = '<p class="empty"><span class="spinner" style="display:inline-block"></span></p>';
+  try { await loadData(); renderHome(); }
+  catch (e) {
+    if (e.status === 401) { store.clear(); TOKEN = null; show('lock'); $('#lockerr').textContent = 'The key has expired. Ask Whit to set it up again.'; return; }
+    $('#groups').innerHTML = '<p class="empty">Couldn’t load the trips. Check the internet and reload.</p>';
+  }
+}
+
+/* ---------- editor ---------- */
+let ED = null;   // { trip (copy or null), isNew, adds:[{src,blob1600,blob800,ext,w,h,t,lat,lon,ph,url,busy}], removed:Set, cover, placeCover }
+const val = id => $(id).value.trim();
+function openEditor(trip) {
+  ED = { orig: trip, isNew: !trip, adds: [], removed: new Set(), cover: trip ? trip.cover : null, placeCover: null, busy: 0 };
+  $('#edtitle').textContent = trip ? trip.title : 'New trip';
+  $('#f-title').value = trip ? trip.title : '';
+  $('#f-place').innerHTML = `${trip ? '' : '<option value="" disabled selected>Choose a place…</option>'}${DATA.places.map(p => `<option value="${esc(p.slug)}">${esc(p.title)}</option>`).join('')}<option value="__new">Somewhere new (no badge yet)</option>`;
+  $('#f-place').value = trip ? (placeOf(trip) ? trip.place : '__new') : '';
+  $('#f-places').value = trip ? (trip.places || '') : '';
+  $('#f-start').value = trip ? trip.start || '' : ''; $('#f-end').value = trip ? trip.end || '' : '';
+  $('#f-people').value = trip ? trip.people || '' : '';
+  $('#deltrip').hidden = !trip;
+  placeChanged(); renderGrid(); dirty(); show('edit');
+  if (!trip) setTimeout(() => $('#f-title').focus(), 50);
+}
+function placeChanged() {
+  const v = $('#f-place').value;
+  $('#newplace').hidden = v !== '__new';
+  $('#placehelp').textContent = v === '__new' ? 'It gets its own page now. Whit can add a badge to the map later.' : v ? 'Tapping this badge on the map shows this trip.' : '';
+}
+$('#f-place').addEventListener('change', () => { placeChanged(); dirty(); });
+['#f-title', '#f-places', '#f-start', '#f-end', '#f-people'].forEach(id => $(id).addEventListener('input', dirty));
+
+function photosNow() {
+  const kept = ED.orig ? ED.orig.photos.map(p => ({ ...p, gone: ED.removed.has(p.src) })) : [];
+  return kept.concat(ED.adds.map(a => ({ ...a, isNew: true })));
+}
+function renderGrid() {
+  const ps = photosNow(), live = ps.filter(p => !p.gone && !p.busy);
+  const cover = ED.cover && live.some(p => p.src === ED.cover) ? ED.cover : (live[0] || {}).src;
+  $('#phcount').textContent = `${live.length}`;
+  const t = ED.orig || { slug: '_new' };
+  $('#grid').innerHTML = ps.map(p => {
+    const url = p.isNew ? p.url : photoUrl(t, p);
+    return `<button class="cell${p.gone ? ' gone' : ''}" data-src="${esc(p.src)}" style="background-image:url('${p.ph || ''}')" aria-label="Photo options">
+      ${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : ''}
+      ${p.busy ? '<span class="spin"><span class="spinner"></span></span>' : ''}
+      ${!p.gone && p.src === cover ? '<span class="pill">Cover</span>' : p.isNew && !p.busy ? '<span class="pill new">New</span>' : ''}
+      ${p.gone ? '<span class="undo">Removed · tap to undo</span>' : ''}</button>`;
+  }).join('');
+}
+function dirty() {
+  if (!ED) return;
+  const o = ED.orig || {};
+  const changes = [];
+  const fields = [['#f-title', o.title], ['#f-places', o.places], ['#f-start', o.start], ['#f-end', o.end], ['#f-people', o.people]];
+  if (fields.some(([id, v]) => val(id) !== (v || '')) || $('#f-place').value !== (ED.orig ? (placeOf(o) ? o.place : '__new') : '')) changes.push('details');
+  const nAdd = ED.adds.filter(a => !a.busy).length, nRem = ED.removed.size;
+  if (nAdd) changes.push(`${nAdd} new photo${nAdd > 1 ? 's' : ''}`);
+  if (nRem) changes.push(`${nRem} removed`);
+  if (ED.orig && ED.cover !== ED.orig.cover) changes.push('new cover');
+  if (ED.placeCover) changes.push('place cover');
+  const busy = ED.adds.some(a => a.busy);
+  $('#savenote').textContent = busy ? 'Getting photos ready…' : ED.isNew ? (changes.length ? 'Ready when you are' : 'Name it, pick a place, add photos') : changes.length ? 'Changed: ' + changes.join(', ') : 'No changes yet';
+  $('#savebtn').disabled = busy || !changes.length;
+  ED.changed = changes.length > 0;
+}
+
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c) return;
+  const src = c.dataset.src;
+  if (ED.removed.has(src)) { ED.removed.delete(src); renderGrid(); dirty(); return; }
+  const p = photosNow().find(x => x.src === src); if (!p || p.busy) return;
+  const t = ED.orig || { slug: '_new' };
+  const pl = DATA.places.find(x => x.slug === $('#f-place').value);
+  sheet(`<img class="big" src="${esc(p.isNew ? p.url : photoUrl(t, p, 1600))}" alt="">
+    <div class="stack">
+      <button class="btn pri" data-a="cover">Make this the trip’s cover</button>
+      ${pl ? `<button class="btn sec" data-a="pcover">Make this the cover for all of ${esc(pl.title)}</button>` : ''}
+      <button class="btn sec" data-a="remove" style="color:var(--red);border-color:#E7C8C2">Remove this photo</button>
+      <button class="btn sec" data-a="x">Cancel</button></div>`, a => {
+    if (a === 'cover') { ED.cover = src; toast('Cover set. Tap Save to keep it.'); }
+    if (a === 'pcover') { ED.cover = src; ED.placeCover = src; toast(`Cover for ${pl.title} set. Tap Save to keep it.`); }
+    if (a === 'remove') {
+      if (p.isNew) { const i = ED.adds.findIndex(x => x.src === src); URL.revokeObjectURL(ED.adds[i].url); ED.adds.splice(i, 1); }
+      else ED.removed.add(src);
+      if (ED.cover === src) ED.cover = null;
+      if (ED.placeCover === src) ED.placeCover = null;
+    }
+    renderGrid(); dirty();
+  });
+});
+
+/* ---------- adding photos: resize on the phone, read the date and place ---------- */
+$('#addph').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  const taken = new Set(photosNow().map(p => p.src));
+  const slots = files.map(f => {
+    let src; do { src = Math.random().toString(36).slice(2, 8); } while (taken.has(src)); taken.add(src);
+    const a = { src, busy: true, file: f }; ED.adds.push(a); return a;
+  });
+  renderGrid(); dirty();
+  let failed = 0;
+  for (const a of slots) {
+    try { Object.assign(a, await prepPhoto(a.file)); a.busy = false; }
+    catch (err) { console.error(err); failed++; ED.adds.splice(ED.adds.indexOf(a), 1); }
+    delete a.file; renderGrid(); dirty();
+  }
+  if (failed) toast(`${failed} photo${failed > 1 ? 's' : ''} couldn’t be read. Try saving ${failed > 1 ? 'them' : 'it'} as JPEG first.`, 5000);
+  autoDates();
+});
+function loadImg(file) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => res({ im, u }); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('decode')); }; im.src = u; });
+}
+const toBlob = (cv, type, q) => new Promise(r => cv.toBlob(r, type, q));
+async function scaled(im, long, type, q) {
+  const k = Math.min(1, long / Math.max(im.naturalWidth, im.naturalHeight));
+  const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+  const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
+  return { blob: await toBlob(cv, type, q), w: cv.width, h: cv.height, cv };
+}
+const pad2 = n => String(n).padStart(2, '0');
+async function prepPhoto(file) {
+  let meta = null;
+  try { meta = await exifr.parse(file, { tiff: true, exif: true, gps: true }); } catch {}
+  const { im, u } = await loadImg(file);
+  try {
+    let big = await scaled(im, 1600, 'image/webp', .8), ext = 'webp';
+    if (!big.blob || big.blob.type !== 'image/webp') { big = await scaled(im, 1600, 'image/jpeg', .85); ext = 'jpg'; }
+    const type = ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const small = await scaled(im, 800, type, ext === 'webp' ? .76 : .82);
+    const tiny = await scaled(im, 16, 'image/jpeg', .6);
+    const ph = tiny.cv.toDataURL('image/jpeg', .6);
+    const out = { blob1600: big.blob, blob800: small.blob, ext, w: big.w, h: big.h, ph, url: URL.createObjectURL(small.blob) };
+    const d = meta && (meta.DateTimeOriginal || meta.CreateDate);
+    if (d instanceof Date && !isNaN(d)) out.t = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    if (meta && typeof meta.latitude === 'number' && typeof meta.longitude === 'number') { out.lat = +meta.latitude.toFixed(1); out.lon = +meta.longitude.toFixed(1); }   // ~10 km: enough for map pins, never a street address
+    return out;
+  } finally { URL.revokeObjectURL(u); }
+}
+function autoDates() {
+  const ds = ED.adds.filter(a => a.t).map(a => a.t.slice(0, 10)).sort();
+  if (!ds.length) return;
+  if (!$('#f-start').value) $('#f-start').value = ds[0];
+  if (!$('#f-end').value) $('#f-end').value = ds[ds.length - 1];
+  dirty();
+}
+
+/* ---------- leaving, deleting ---------- */
+$('#backbtn').addEventListener('click', () => {
+  if (ED && ED.changed) return sheet(`<h3>Leave without saving?</h3><p>Your changes to this trip will be lost.</p>
+    <div class="stack"><button class="btn danger" data-a="go">Leave without saving</button><button class="btn sec" data-a="x">Keep editing</button></div>`,
+    a => { if (a === 'go') closeEditor(); });
+  closeEditor();
+});
+function closeEditor() { ED && ED.adds.forEach(a => a.url && URL.revokeObjectURL(a.url)); ED = null; show('home'); renderHome(); }
+$('#deltrip').addEventListener('click', () => {
+  const t = ED.orig;
+  sheet(`<h3>Delete ${esc(t.title)}?</h3><p>This removes the trip’s page and its ${t.photos.length} photos from the site.</p>
+    <div class="stack"><button class="btn danger" data-a="del">Delete the trip</button><button class="btn sec" data-a="x">Cancel</button></div>`,
+    a => { if (a === 'del') save({ kind: 'delete', slug: t.slug }, `Delete ${t.title}`); });
+});
+
+/* ---------- saving: one commit with the photos and the updated data file ---------- */
+const slugify = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'trip';
+$('#savebtn').addEventListener('click', () => {
+  const title = val('#f-title'), place = $('#f-place').value, start = $('#f-start').value, end = $('#f-end').value;
+  const live = photosNow().filter(p => !p.gone && !p.busy);
+  const problem = !title ? 'Give the trip a name.' : !place ? 'Choose where it goes on the map.' : place === '__new' && !val('#f-places') ? 'Say where the trip was.'
+    : !live.length ? 'Add at least one photo.' : start && end && end < start ? 'The “To” date is before the “From” date.' : null;
+  if (problem) return toast(problem, 3500);
+  const op = { kind: ED.isNew ? 'create' : 'update', slug: ED.orig && ED.orig.slug, title, place: place === '__new' ? null : place,
+    places: val('#f-places'), start: start || null, end: end || start || null, people: val('#f-people'),
+    add: ED.adds.filter(a => !a.busy), remove: [...ED.removed], cover: ED.cover, placeCover: ED.placeCover };
+  save(op, ED.isNew ? `Add ${title}` : `Update ${title}`);
+});
+
+function applyOp(data, op, newSlug) {
+  const files = [];                                             // paths to delete
+  const dropFiles = (slug, p) => [800, 1600].forEach(s => files.push(`photos/${slug}/${p.src}-${s}.${p.ext || 'webp'}`));
+  if (op.kind === 'delete') {
+    const i = data.trips.findIndex(t => t.slug === op.slug); if (i < 0) return { files };
+    data.trips[i].photos.forEach(p => dropFiles(op.slug, p)); data.trips.splice(i, 1);
+    data.places.forEach(p => { if (p.cover && p.cover.trip === op.slug) delete p.cover; });
+    return { files };
+  }
+  let t = op.kind === 'create' ? { slug: newSlug, photos: [] } : data.trips.find(x => x.slug === op.slug);
+  if (!t) throw new Error('This trip was deleted by someone else.');
+  if (op.kind === 'create') data.trips.push(t);
+  Object.assign(t, { title: op.title, place: op.place, places: op.place ? (op.places || t.places || '') : op.places, start: op.start || t.start, end: op.end || t.end });
+  if (op.people) t.people = op.people; else delete t.people;
+  if (!t.start) delete t.start; if (!t.end) delete t.end;
+  t.photos = t.photos.filter(p => { if (op.remove.includes(p.src)) { dropFiles(t.slug, p); return false; } return true; });
+  op.add.forEach(a => t.photos.push(Object.fromEntries(Object.entries({ src: a.src, w: a.w, h: a.h, t: a.t, lat: a.lat, lon: a.lon, ph: a.ph, ext: a.ext === 'webp' ? undefined : a.ext }).filter(([, v]) => v !== undefined))));
+  if (op.cover && t.photos.some(p => p.src === op.cover)) t.cover = op.cover; else if (!t.photos.some(p => p.src === t.cover)) t.cover = (t.photos[0] || {}).src;
+  if (op.placeCover && t.place) { const pl = data.places.find(p => p.slug === t.place); if (pl) pl.cover = { trip: t.slug, src: op.placeCover }; }
+  data.places.forEach(p => { if (p.cover && p.cover.trip === t.slug && !t.photos.some(x => x.src === p.cover.src)) delete p.cover; });
+  return { files };
+}
+const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+
+async function save(op, message) {
+  const ui = progressSheet(message.startsWith('Delete') ? 'Deleting…' : 'Saving…');
+  try {
+    const uploads = [];
+    const n = op.add ? op.add.length : 0;
+    let newSlug = null;
+    if (op.kind === 'create') {
+      const base = `${(op.start || new Date().toISOString()).slice(0, 7)}-${slugify(op.title)}`;
+      newSlug = base; let k = 2; while (DATA.trips.some(t => t.slug === newSlug)) newSlug = `${base}-${k++}`;
+    }
+    const slug = newSlug || op.slug;
+    for (let i = 0; i < n; i++) {
+      ui.step(`Uploading photo ${i + 1} of ${n}…`, i / (n + 1));
+      const a = op.add[i];
+      for (const [size, blob] of [[1600, a.blob1600], [800, a.blob800]]) {
+        const { sha } = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: await blobB64(blob), encoding: 'base64' }) });
+        uploads.push({ path: `photos/${slug}/${a.src}-${size}.${a.ext}`, mode: '100644', type: 'blob', sha });
+      }
+    }
+    ui.step('Saving the trip…', n / (n + 1));
+    let commit = null;
+    for (let attempt = 0; attempt < 4 && !commit; attempt++) {
+      const head = await headSha();
+      const base = (await gh(`/git/commits/${head}`)).tree.sha;
+      const data = await readData(head);
+      const { files } = applyOp(data, op, newSlug);
+      const json = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: JSON.stringify(data, null, 1) + '\n', encoding: 'utf-8' }) });
+      const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base, tree: [
+        ...uploads, { path: 'data/site.json', mode: '100644', type: 'blob', sha: json.sha },
+        ...files.map(path => ({ path, mode: '100644', type: 'blob', sha: null }))] }) });
+      const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message, tree: tree.sha, parents: [head] }) });
+      try { await gh(`/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha, force: false }) }); commit = c.sha; DATA = data; HEAD = c.sha; }
+      catch (e) { if (e.status !== 422 && e.status !== 409) throw e; }    // someone else saved at the same moment: redo on top of theirs
+    }
+    if (!commit) throw new Error('busy');
+    (op.add || []).forEach(a => { localThumbs.set(`${slug}/${a.src}`, a.url); a.url = null; });
+    const t = DATA.trips.find(x => x.slug === slug);
+    ui.done(op.kind === 'delete' ? null : t, commit);
+  } catch (e) {
+    console.error(e);
+    ui.fail(e.status === 401 ? 'The GitHub key has expired. Ask Whit to set it up again.' : e.status === 403 ? 'The GitHub key isn’t allowed to save. Ask Whit.' : e.message === 'busy' ? 'Lots of saving going on. Wait a moment and try again.' : 'Something went wrong while saving. Check the internet and try again. Nothing was lost.');
+  }
+}
+
+/* ---------- sheets ---------- */
+function sheet(inner, onAction) {
+  const v = document.createElement('div'); v.className = 'veil';
+  v.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${inner}</div>`;
+  const close = () => v.remove();
+  v.addEventListener('click', e => { if (e.target === v) return close(); const b = e.target.closest('[data-a]'); if (!b) return; close(); onAction && onAction(b.dataset.a); });
+  $('#sheets').append(v); const f = v.querySelector('button'); f && f.focus({ preventScroll: true });
+  return v;
+}
+function progressSheet(title) {
+  const v = document.createElement('div'); v.className = 'veil';
+  v.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-live="polite"><h3>${esc(title)}</h3><p class="msg">Getting started…</p><div class="prog"><i></i></div><p style="font-size:13px">Keep this page open until it’s done.</p></div>`;
+  $('#sheets').append(v);
+  const sh = v.querySelector('.sheet');
+  return {
+    step(msg, f) { sh.querySelector('.msg').textContent = msg; sh.querySelector('.prog i').style.width = `${Math.round(f * 100)}%`; },
+    fail(msg) {
+      sh.innerHTML = `<h3>That didn’t save</h3><p>${esc(msg)}</p><div class="stack"><button class="btn pri" data-a="x">OK</button></div>`;
+      v.addEventListener('click', e => { if (e.target.closest('[data-a]')) v.remove(); });
+    },
+    done(trip, sha) {
+      sh.innerHTML = `<div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h3>${trip ? 'Saved!' : 'Deleted'}</h3><p>${trip ? 'The trip page updates by itself in about 2 minutes.' : 'The site updates in about 2 minutes.'}</p>
+        <div class="status"><span class="dot"></span><span class="st">Updating the site…</span></div>
+        <div class="stack">${trip ? `<a class="btn sec" href="${esc(tripUrl(trip))}" target="_blank" rel="noopener">See the trip page</a>` : ''}<button class="btn pri" data-a="x">Done</button></div>`;
+      v.addEventListener('click', e => { if (e.target.closest('[data-a]')) { v.remove(); if (trip) openEditor(trip); else closeEditor(); } });
+      watchBuild(sha, sh);
+    }
+  };
+}
+async function watchBuild(sha, sh) {
+  const st = () => sh.querySelector('.st'), dot = () => sh.querySelector('.dot');
+  for (let i = 0; i < 60 && sh.isConnected; i++) {
+    await new Promise(r => setTimeout(r, i ? 6000 : 3000));
+    try {
+      const run = (await gh(`/actions/runs?head_sha=${sha}&per_page=1`)).workflow_runs[0];
+      if (!run) continue;
+      if (run.status !== 'completed') { st() && (st().textContent = 'Updating the site… (about 2 minutes)'); continue; }
+      if (run.conclusion === 'success') { st().textContent = 'Live on the site now'; dot().classList.add('live'); return; }
+      st().textContent = 'The site didn’t update. Whit will get an email about it.'; return;
+    } catch { return; }    // no permission to watch: the message already says ~2 minutes
+  }
+}
+
+/* ---------- start ---------- */
+(async () => {
+  if (location.hash === '#setup') return show('setup');
+  TOKEN = store.get();
+  if (TOKEN) return enter();
+  show('lock');
+  const box = await fetchBox();
+  if (!box) { $('#lockerr').textContent = 'The control center isn’t set up yet.'; $('#lockerr').insertAdjacentHTML('afterend', '<p style="text-align:center"><a class="link" href="#setup" onclick="location.reload()">Set it up (Whit)</a></p>'); }
+})();
+addEventListener('hashchange', () => { if (location.hash === '#setup') show('setup'); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the contents page of the family's travel magazine. IDEA: a table of contents, one plate per map badge.
+   PICTURE: each place's cover photo. COLOUR/TYPE: map cream, gold, sea blue; Bodoni Moda + Instrument Sans. LAYOUT: title, then a grid of cover cards. */
+:root{color-scheme:light dark;--bg:light-dark(#F4EDDF,#0E141C);--ink:light-dark(#16202C,#EEE6D5);--soft:light-dark(#5C6470,#A9A293);--rule:light-dark(#D9CEB8,#2A323D);--gold:light-dark(#B08A3E,#CFA75A);--ph:light-dark(#E4DACA,#1A222D);
+--serif:"Bodoni Moda",Didot,Georgia,serif;--sans:"Instrument Sans",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+header{max-width:1240px;margin:0 auto;padding:clamp(48px,9vw,110px) max(5vw,18px) clamp(24px,4vw,48px)}
+h1{margin:0;font:500 clamp(48px,9vw,112px)/.9 var(--serif);letter-spacing:-.015em}
+header p{margin:16px 0 0;font:italic 400 clamp(19px,2.4vw,26px)/1.3 var(--serif);color:var(--soft)}
+main{max-width:1240px;margin:0 auto;padding:0 max(5vw,18px) 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,36px) clamp(16px,2.4vw,28px)}
+.c{display:block}.cv{color:inherit;text-decoration:none;display:block}
+.im{aspect-ratio:4/3;background:var(--ph) center/cover;overflow:hidden}
+.im img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
+.cv:hover .im img{transform:scale(1.03)}
+.tx{padding-top:14px;border-bottom:1px solid var(--rule);padding-bottom:16px}
+h2{margin:0;font:500 clamp(24px,2.6vw,30px)/1.1 var(--serif)}
+.tx p{margin:6px 0 4px;color:var(--soft);font-size:15px}
+.tx span{font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums}
+.tl{list-style:none;margin:0;padding:0}.tl li{border-bottom:1px solid var(--rule)}.tl a{display:flex;gap:12px;align-items:baseline;min-height:44px;padding:10px 0;color:inherit;text-decoration:none;font-size:15px}.tl b{font:400 17px/1 var(--serif);color:var(--gold);min-width:2.6em}.tl i{margin-left:auto;font-style:normal;font-size:13px;color:var(--soft)}.tl a:hover{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>__TITLE__</h1><p>__SUB__</p></header>
+<main>
+__CARDS__
+</main></body></html>
