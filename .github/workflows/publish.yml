@@ -1,5 +1,6 @@
 # Rebuilds the trip pages from data/site.json and publishes them to GitHub Pages.
 # Runs on every push to main (the control center pushes when someone saves a trip).
+# Then locks every page and photo behind the family password (build/lock.py).
 name: Build and publish the trip site
 on:
   push:
@@ -27,6 +28,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 build/build.py _site
+      # Lock every page and photo behind the family password (repository secret SITE_PASSWORD).
+      - run: pip install cryptography==44.0.0
+      - run: python3 build/lock.py _site
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
