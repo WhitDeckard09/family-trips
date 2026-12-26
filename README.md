@@ -17,3 +17,12 @@ Control center (family edits trips here): https://whitdeckard09.github.io/family
 ## Build locally
     npm ci --prefix build
     python3 build/build.py _site
+
+## Family password
+The live site is locked: every page and photo is encrypted when GitHub builds it
+(`build/lock.py`), using the repository secret `SITE_PASSWORD`. The first visit on a phone
+shows a password screen (`build/lock/gate.js`); after that the phone remembers it.
+Photos are unlocked in the browser by `build/lock/sw.js`.
+To change the password: Settings > Secrets and variables > Actions > SITE_PASSWORD, then
+re-run the "Build and publish" workflow. Everyone types the new one once.
+Note: this repo itself is public, so the original photos here are not hidden.
